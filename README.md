@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Figma vs build
 
-## Getting Started
+Little Next.js app for the Gemma 4 build track. You upload a **Figma frame export** and a **screenshot of what you actually shipped**, and **Gemma 4** (vision) through **OpenRouter** gives you back a JSON list of mismatches: spacing, type, color, that kind of thing.
 
-First, run the development server:
+## Quick start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Copy env and drop in your key
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   cp .env.example .env.local
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Add `OPENROUTER_API_KEY` in `.env.local` ([OpenRouter](https://openrouter.ai/)).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Install and run:
 
-## Learn More
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. Open [http://localhost:3000](http://localhost:3000), pick both images, hit **Run check**.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Model choice
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Default is `google/gemma-4-31b-it` (dense multimodal Gemma 4 on OpenRouter). Swap with `OPENROUTER_MODEL` if you want, e.g. `google/gemma-4-26b-a4b-it` (MoE) for a different speed/cost vibe.
 
-## Deploy on Vercel
+### Why Gemma 4
+Comparing two screenshots is real multimodal work (layout, color, type). A text-only model never sees the pixels.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Limits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- About **6MB per image** on the server (bump in `app/api/analyze/route.ts` if you need more).
+- Serverless hosts often cap body size; giant @2x PNGs might need a quick resize before upload.
+
+## License
+
+MIT
