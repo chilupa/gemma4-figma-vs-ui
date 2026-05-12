@@ -1,6 +1,3 @@
-/**
- * Pull JSON out of model text (plain JSON, or fenced ```json blocks).
- */
 export function extractJsonObject(raw: string): unknown {
   const trimmed = raw.trim();
   const fence = /^```(?:json)?\s*([\s\S]*?)```/im.exec(trimmed);

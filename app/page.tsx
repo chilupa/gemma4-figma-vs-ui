@@ -61,6 +61,30 @@ export default function Home() {
     });
   }, [data, categoryFilter, severityFilter]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<MismatchCategory, number>();
+    if (!data) return counts;
+    for (const m of data.mismatches) {
+      counts.set(m.category, (counts.get(m.category) ?? 0) + 1);
+    }
+    return counts;
+  }, [data]);
+
+  const availableCategories = useMemo(
+    () =>
+      MISMATCH_CATEGORY_VALUES.filter((c) => (categoryCounts.get(c) ?? 0) > 0),
+    [categoryCounts],
+  );
+
+  useEffect(() => {
+    if (
+      categoryFilter !== "all" &&
+      (categoryCounts.get(categoryFilter) ?? 0) === 0
+    ) {
+      setCategoryFilter("all");
+    }
+  }, [categoryFilter, categoryCounts]);
+
   const runAnalyze = useCallback(async () => {
     setError(null);
     setRawPreview(null);
@@ -94,11 +118,6 @@ export default function Home() {
       setLoading(false);
     }
   }, [reference, implementation]);
-
-  const copyJson = useCallback(() => {
-    if (!data) return;
-    void navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-  }, [data]);
 
   return (
     <div className="min-h-full bg-zinc-100 text-zinc-900">
@@ -185,19 +204,37 @@ export default function Home() {
             type="button"
             onClick={() => void runAnalyze()}
             disabled={loading}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            aria-busy={loading}
+            className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Running check…" : "Run check"}
+            {loading ? (
+              <>
+                <svg
+                  className="h-4 w-4 animate-spin text-white"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-90"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                  />
+                </svg>
+                <span>Running check…</span>
+              </>
+            ) : (
+              <span>Run check</span>
+            )}
           </button>
-          {data ? (
-            <button
-              type="button"
-              onClick={copyJson}
-              className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-800"
-            >
-              Copy JSON
-            </button>
-          ) : null}
         </div>
 
         {error ? (
@@ -224,18 +261,21 @@ export default function Home() {
                 </label>
                 <select
                   id="cat"
-                  className="rounded border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  className="rounded border border-zinc-300 bg-white px-2 py-1.5 text-sm disabled:bg-zinc-50 disabled:text-zinc-400"
                   value={categoryFilter}
+                  disabled={availableCategories.length === 0}
                   onChange={(e) =>
                     setCategoryFilter(
                       e.target.value as MismatchCategory | "all",
                     )
                   }
                 >
-                  <option value="all">All</option>
-                  {MISMATCH_CATEGORY_VALUES.map((c) => (
+                  <option value="all">
+                    All ({data.mismatches.length})
+                  </option>
+                  {availableCategories.map((c) => (
                     <option key={c} value={c}>
-                      {c.replace(/_/g, " ")}
+                      {c.replace(/_/g, " ")} ({categoryCounts.get(c) ?? 0})
                     </option>
                   ))}
                 </select>

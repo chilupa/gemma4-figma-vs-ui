@@ -1,7 +1,29 @@
 import { NextResponse } from "next/server";
+import { flattenError } from "zod";
 import { extractJsonObject } from "@/lib/extract-json";
 import { SYSTEM_PROMPT, USER_INTRO } from "@/lib/prompt";
-import { analyzeResponseSchema } from "@/lib/schema";
+import { analyzeResponseSchema, MISMATCH_CATEGORY_VALUES } from "@/lib/schema";
+
+const CATEGORY_SET = new Set<string>(MISMATCH_CATEGORY_VALUES);
+
+function normalizeMismatches(input: unknown): unknown {
+  if (!input || typeof input !== "object") return input;
+  const obj = input as { mismatches?: unknown };
+  if (!Array.isArray(obj.mismatches)) return input;
+  const cleaned = obj.mismatches.map((raw) => {
+    if (!raw || typeof raw !== "object") return raw;
+    const m = { ...(raw as Record<string, unknown>) };
+    if (typeof m.category === "string") {
+      const key = m.category.trim().toLowerCase().replace(/\s+/g, "_");
+      if (CATEGORY_SET.has(key)) m.category = key;
+    }
+    if (typeof m.severity === "string") {
+      m.severity = m.severity.trim().toLowerCase();
+    }
+    return m;
+  });
+  return { ...obj, mismatches: cleaned };
+}
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -150,12 +172,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const safe = analyzeResponseSchema.safeParse(parsed);
+  const safe = analyzeResponseSchema.safeParse(normalizeMismatches(parsed));
   if (!safe.success) {
     return NextResponse.json(
       {
         error: "JSON from model did not match the expected shape.",
-        issues: safe.error.flatten(),
+        issues: flattenError(safe.error),
         rawPreview: text.slice(0, 1500),
       },
       { status: 502 },
